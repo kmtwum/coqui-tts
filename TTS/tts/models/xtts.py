@@ -596,10 +596,10 @@ class Xtts(BaseTTS):
         stream_chunk_size=20,
         overlap_wav_len=1024,
         # GPT inference
-        temperature=0.75,
+        temperature=0.7,
         length_penalty=1.0,
-        repetition_penalty=10.0,
-        top_k=50,
+        repetition_penalty=3.0,
+        top_k=90,
         top_p=0.85,
         do_sample=True,
         speed=1.0,
