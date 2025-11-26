@@ -444,6 +444,46 @@ class Xtts(BaseTTS):
             speaker_embedding = voice["speaker_embedding"]
         return self.inference(text, language, gpt_cond_latent, speaker_embedding, **inference_settings)
 
+    def synthesize_notch(
+        self,
+        text: str,
+        gpt_cond_latent,
+        speaker_embedding,
+        **kwargs,
+    ) -> dict[str, Any]:
+        """Synthesize speech with the given input text.
+
+        Args:
+            text (str): Input text.
+            gpt_cond_latent
+            speaker_embedding
+            **kwargs: Inference settings. See `inference()`.
+
+        Returns:
+            A dictionary of the output values with `wav` as output waveform, `deterministic_seed` as seed used at inference,
+            `text_input` as text token IDs after tokenizer, `voice_samples` as samples used for cloning, `conditioning_latents`
+            as latents used at inference.
+
+        """
+        for key in ("use_griffin_lim", "do_trim_silence", "extra_aux_input"):
+            kwargs.pop(key, None)
+
+        # Use generally found best tuning knobs for generation.
+        voice_settings = {
+            key: kwargs.pop(key, self.config[key])
+            for key in ["gpt_cond_len", "gpt_cond_chunk_len", "max_ref_len", "sound_norm_refs"]
+        }
+        voice_settings["max_ref_length"] = voice_settings.pop("max_ref_len")
+        inference_settings = {
+            "temperature": self.config.temperature,
+            "length_penalty": self.config.length_penalty,
+            "repetition_penalty": self.config.repetition_penalty,
+            "top_k": self.config.top_k,
+            "top_p": self.config.top_p,
+        }
+        inference_settings.update(kwargs)  # allow overriding of preset settings with kwargs
+        return self.inference(text, 'en', gpt_cond_latent, speaker_embedding, **inference_settings)
+
     @torch.inference_mode()
     def inference(
         self,
